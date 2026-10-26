@@ -100,17 +100,35 @@ The full set (28 decision records) was kept in the original repo as ADRs.
 - [A temporal dead zone left the page dead with a green deploy](docs/lessons/03-temporal-dead-zone.md)
 - [An empty CI secret is not an absent one](docs/lessons/04-empty-secret.md)
 - [Search payloads by shape, not by field name](docs/lessons/05-search-by-shape.md)
+- [Broken images were an expired session, not a broken token](docs/lessons/06-expired-session.md)
 
-## Demo
+## Demos
 
-[`src/incremental_merge.py`](src/incremental_merge.py) reimplements the core of the refresh strategy:
-upsert by key, **authority-window deletion** with cascade to child tables, and a safety threshold.
+Two clean-room reimplementations, each with its tests and no external services.
+
+**1. Incremental refresh** — [`src/incremental_merge.py`](src/incremental_merge.py). Upsert by key,
+**authority-window deletion** with cascade to child tables, and a safety threshold that aborts on a
+suspiciously partial response.
 
 ```bash
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -v        # 9 tests, needs pandas
 ```
 
-No dependencies beyond `pandas`.
+**2. Secure proxies** — [`functions/`](functions/). Two serverless handlers written as pure functions
+with injected `fetch`, so they run under any host (Azure Functions, Lambda, Express) with a thin adapter:
+
+- [`photo-proxy.js`](functions/photo-proxy.js): serves private images from a third-party API. The token
+  stays server-side; targets are checked against a host allow-list (https only, no userinfo, no custom
+  port) and **every redirect hop is re-checked**, so an allowed host cannot bounce the proxy to an
+  internal address. Non-image responses are refused (see lesson 06).
+- [`file-proxy.js`](functions/file-proxy.js): answers **302 to a short-lived pre-signed URL** instead of
+  streaming bytes, with a Microsoft Graph adapter and the `$select` gotcha documented in place.
+
+```bash
+cd functions && node --test                     # 19 tests, Node >= 20, zero dependencies
+```
+
+The tests were mutation-checked: removing the host check or the content-type check makes them fail.
 
 ## Stack
 
