@@ -1,3 +1,7 @@
+<img src="assets/banner.webp" width="100%" alt="field-inspections-dashboard banner"/>
+
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
+
 # Field Inspections Dashboard
 
 A data pipeline and static-site dashboard that turns raw field-inspection records from a third-party
